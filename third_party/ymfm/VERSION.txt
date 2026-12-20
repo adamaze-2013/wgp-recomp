@@ -1,0 +1,7 @@
+ymfm (Yamaha FM sound chip emulator), vendored from https://github.com/aaronsgiles/ymfm
+Commit:  7c14828549bcfc0fde5347aa32518eb25386d68b (2026-12-10)
+Archive: https://github.com/aaronsgiles/ymfm/archive/7c14828549bcfc0fde5347aa32518eb25386d68b.tar.gz
+SHA-256: D7D4D005BBF0B26EE00EAE20609DB08B5775E9071E1F47E79E1F1D0D53E10460
+License: BSD 3-Clause, see LICENSE.
+
+Only the files needed for the YM2610 (OPN family, ADPCM, SSG) are vendored, unmodified.

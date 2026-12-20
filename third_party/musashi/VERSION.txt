@@ -1,0 +1,10 @@
+Musashi 68000 emulator, vendored from https://github.com/kstenerud/Musashi
+Commit:  313ebf1bd9f4d0d93341eb5ce21fd8a119e9dbdd (2026-03-08)
+Archive: https://github.com/kstenerud/Musashi/archive/313ebf1bd9f4d0d93341eb5ce21fd8a119e9dbdd.tar.gz
+SHA-256: 8BED9E28E7E5377256D41AFF80A99C9E917A24E7392D9219E1C45C40AD4000E5
+License: MIT-style, see readme.txt ("LICENSE AND COPYRIGHT").
+
+Local changes to m68kconf.h: plain 68000 only (later CPU models and PMMU off), and the
+instruction hook calls wgp_instruction_hook() for execution coverage.
+The interrupt-acknowledge callback calls wgp_int_ack() so IRQs are held until taken.
+The example/ and test/ directories are not vendored.

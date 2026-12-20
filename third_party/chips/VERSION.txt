@@ -1,0 +1,7 @@
+chips (Andre Weissflog's emulator chip headers), vendored from https://github.com/floooh/chips
+Commit:  7ef8776f637a6424ac615da64de6b968b06de791 (2026-11-08)
+Archive: https://github.com/floooh/chips/archive/7ef8776f637a6424ac615da64de6b968b06de791.tar.gz
+SHA-256: AD5AD22F85F62EE7E3CD27EE758D6BC21FAFE6DDA9DE562AEBF645483B494CDA
+License: zlib/libpng, see LICENSE.
+
+Only z80.h is vendored, unmodified.

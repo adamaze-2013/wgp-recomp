@@ -1,0 +1,8 @@
+# Everything ROM-derived (extracted ROM images, generated C, traces, frame dumps,
+# audio captures) and all build output lives in build/.
+build/
+# Never commit ROM sets.
+*.zip
+*.bin
+__pycache__/
+*.pyc
