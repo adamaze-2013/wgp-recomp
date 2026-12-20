@@ -21,8 +21,10 @@ not part of the repository.
 - Video: palette, the three rotating/zooming road layers, rotated/scaled sprites
   and the TC0100SCN tilemaps.
 - Sound: the Z80 sound program, YM2610 (FM, SSG, ADPCM-A/B) and the TC0140SYT link.
-- Release build: about 1,240 frames per second headless with `--recomp` (20x real
-  time); sound emulation is now the largest cost.
+- Release build: about 1,445 frames per second headless with `--recomp` (24x real
+  time). The sound program's idle loop is recorded once and replayed instead of
+  executed, exactly (audio output is byte-identical); the two 68000s, the Z80 and
+  the YM2610 now each take a similar share of the time.
 
 ## Building (Windows)
 
