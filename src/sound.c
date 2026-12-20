@@ -137,6 +137,16 @@ static int ym_irq_line; /* cached ym_irq(); it only changes when the YM2610 is w
 static int16_t ring[RING_FRAMES * 2];
 static unsigned ring_read, ring_write;
 
+/* YM2610 output is generated lazily: samples owed for elapsed time are produced in
+   one block just before the Z80 next accesses the chip (register writes must apply
+   only to later samples, and status reads see the sample-playback end flags that
+   generation updates), when audio is collected, or when the backlog grows large.
+   Generation never changes the chip's IRQ line (that comes from its timers), so
+   the result is identical to generating after every time slice. */
+static int ym_owed;
+static int in_z80_loop; /* for the profiler: a flush there is YM2610 time, not Z80 time */
+static void ym_flush(void);
+
 static int nmi_line(void)
 {
     return (link.status & (LINK_PORT01_FULL | LINK_PORT23_FULL)) && link.nmi_enabled;
@@ -277,6 +287,7 @@ static uint8_t z80_read(uint16_t addr)
     }
     if ((addr & ~3u) == YM_BASE) {
         idle_dirty = 1;
+        ym_flush();
         return ym_read(addr & 3);
     }
     if (addr == LINK_COMM) {
@@ -307,6 +318,7 @@ static void z80_write(uint16_t addr, uint8_t data)
         }
         z80_ram[offset] = data;
     } else if ((addr & ~3u) == YM_BASE) {
+        ym_flush();
         ym_write(addr & 3, data);
         ym_irq_line = ym_irq();
         idle_dirty = 1;
@@ -319,6 +331,27 @@ static void z80_write(uint16_t addr, uint8_t data)
     else if (addr == BANK_SELECT)
         bank = data & 3;
     /* Pan control (0xE400-0xE403) and other writes are not emulated. */
+}
+
+static void ring_push(const int16_t *samples, int n);
+
+static void ym_flush(void)
+{
+    static int16_t buf[1024 * 2];
+    if (!ym_owed)
+        return;
+    if (in_z80_loop)
+        prof_end(PROF_SOUND_Z80);
+    prof_begin(PROF_SOUND_YM);
+    while (ym_owed > 0) {
+        int chunk = ym_owed > 1024 ? 1024 : ym_owed;
+        ym_generate(buf, chunk);
+        ring_push(buf, chunk);
+        ym_owed -= chunk;
+    }
+    prof_end(PROF_SOUND_YM);
+    if (in_z80_loop)
+        prof_begin(PROF_SOUND_Z80);
 }
 
 static void ring_push(const int16_t *samples, int n)
@@ -507,6 +540,7 @@ void sound_run(int cpu_cycles)
     int ticks_left_run = 1; /* cleared when a replay covers the whole slice */
 
     prof_begin(PROF_SOUND_Z80);
+    in_z80_loop = 1;
     ym_irq_line = ym_irq(); /* the timers advanced at the end of the last slice */
     if (!z80_held && idle_mode == IDLE_REPLAY) {
         if (!ym_irq_line && !nmi_line() && link.status == idle.status && link.sub_mode == idle.sub_mode
@@ -550,6 +584,7 @@ void sound_run(int cpu_cycles)
         }
     }
 
+    in_z80_loop = 0;
     prof_end(PROF_SOUND_Z80);
 
     prof_begin(PROF_SOUND_YM);
@@ -557,16 +592,11 @@ void sound_run(int cpu_cycles)
 
     /* Produce output samples at the chip's rate for the elapsed time. */
     sample_remainder += (uint32_t)ticks * ym_sample_rate();
-    int n = (int)(sample_remainder / Z80_CLOCK);
+    ym_owed += (int)(sample_remainder / Z80_CLOCK);
     sample_remainder %= Z80_CLOCK;
-    int16_t buf[64 * 2];
-    while (n > 0) {
-        int chunk = n > 64 ? 64 : n;
-        ym_generate(buf, chunk);
-        ring_push(buf, chunk);
-        n -= chunk;
-    }
     prof_end(PROF_SOUND_YM);
+    if (ym_owed >= 2048)
+        ym_flush();
 }
 
 unsigned sound_sample_rate(void)
@@ -576,6 +606,7 @@ unsigned sound_sample_rate(void)
 
 int sound_take_samples(int16_t *out, int max)
 {
+    ym_flush();
     int n = 0;
     while (n < max && ring_read != ring_write) {
         unsigned r = ring_read % RING_FRAMES;

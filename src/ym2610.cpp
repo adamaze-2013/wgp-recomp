@@ -108,12 +108,19 @@ unsigned ym_sample_rate(void)
 
 void ym_generate(int16_t *out, int n)
 {
-    ymfm::ym2610::output_data o;
-    for (int i = 0; i < n; i++) {
-        ym->chip.generate(&o, 1);
-        /* FM left/right plus the mono SSG (square wave) channel. */
-        out[2 * i] = clamp16(o.data[0] + o.data[2]);
-        out[2 * i + 1] = clamp16(o.data[1] + o.data[2]);
+    /* Whole blocks per call: ymfm's per-call work (including the SSG resampler)
+       is paid once per block instead of once per sample. */
+    ymfm::ym2610::output_data o[256];
+    while (n > 0) {
+        int block = n < 256 ? n : 256;
+        ym->chip.generate(o, (uint32_t)block);
+        for (int i = 0; i < block; i++) {
+            /* FM left/right plus the mono SSG (square wave) channel. */
+            out[2 * i] = clamp16(o[i].data[0] + o[i].data[2]);
+            out[2 * i + 1] = clamp16(o[i].data[1] + o[i].data[2]);
+        }
+        out += 2 * block;
+        n -= block;
     }
 }
 
